@@ -1,0 +1,11 @@
+# Local-only backup: copy the stock DLL from your installed Nexus runtime.
+xgameruntime-original.dll
+
+# Reproducible build outputs and local diagnostics.
+/nexus-xgameruntime/
+/wine-source/
+/build/
+__pycache__/
+*.pyc
+*.log
+*.trace
