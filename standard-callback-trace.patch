@@ -1,0 +1,51 @@
+diff --git a/src/System/Threading/XAsync.cpp b/src/System/Threading/XAsync.cpp
+index bc03bac..9cf9317 100644
+--- a/src/System/Threading/XAsync.cpp
++++ b/src/System/Threading/XAsync.cpp
+@@ -653,6 +653,46 @@ static void CALLBACK CompletionCallback(
+         CompletionScope scope(state.Get());
+         if (state->providerAsyncBlock.callback != nullptr)
+         {
++            // Optional, metadata-only diagnostic. Precreate this file before launch.
++            // Do not include tokens, signed requests, URLs or response payloads.
++            char diagnosticPath[MAX_PATH] = {};
++            DWORD pathLen = GetEnvironmentVariableA(
++                "NEXUS_XASYNC_CALLBACK_LOG", diagnosticPath, MAX_PATH);
++            if (pathLen == 0)
++            {
++                // Use the title's existing diagnostic destination when started by Nexus.
++                char metadataPath[MAX_PATH] = {};
++                DWORD length = GetEnvironmentVariableA("XUSER_AUTH_METADATA_LOG", metadataPath, MAX_PATH);
++                if (length > 0 && length < MAX_PATH)
++                    pathLen = snprintf(diagnosticPath, sizeof(diagnosticPath), "%s.callbacks", metadataPath);
++            }
++            if (pathLen > 0 && pathLen < MAX_PATH)
++            {
++                HANDLE log = CreateFileA(
++                    diagnosticPath, FILE_APPEND_DATA,
++                    FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
++                    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
++                if (log != INVALID_HANDLE_VALUE)
++                {
++                    char line[320];
++                    int count = snprintf(
++                        line, sizeof(line),
++                        "XASYNC_BEFORE_CALLBACK identity=%.80s hr=%08lx "
++                        "bytes=%llu block=%p context=%p pid=%lu tick=%llu thread=%lu\n",
++                        state->identityName ? state->identityName : "(unknown)",
++                        (unsigned long)(uint32_t)state->completionResult.load(),
++                        (unsigned long long)state->resultBufferSize,
++                        (void*)asyncBlock, state->providerAsyncBlock.context,
++                        (unsigned long)GetCurrentProcessId(), (unsigned long long)GetTickCount64(),
++                        (unsigned long)GetCurrentThreadId());
++                    if (count > 0 && count < (int)sizeof(line))
++                    {
++                        DWORD written = 0;
++                        WriteFile(log, line, (DWORD)count, &written, nullptr);
++                    }
++                    CloseHandle(log);
++                }
++            }
+             state->providerAsyncBlock.callback(asyncBlock);
+         }
+     }

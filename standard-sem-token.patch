@@ -1,0 +1,17 @@
+diff --git a/src/System/XUser.cpp b/src/System/XUser.cpp
+index fb1d42b..8db47fe 100644
+--- a/src/System/XUser.cpp
++++ b/src/System/XUser.cpp
+@@ -2264,6 +2264,12 @@ static HRESULT WINAPI token_signature_phase( XAsyncOp op, const XAsyncProviderDa
+             info.relyingParty = ownedParty;
+             info.tokenType = ownedType;
+         }
++        // A matched endpoint with neither token nor signing policy has no credentials.
++        if ( !info.tokenType && !info.policy )
++        {
++            hr = E_GAMEUSER_NO_TOKEN_REQUIRED;
++            goto complete;
++        }
+         if ( info.tokenType &&
+              FAILED( hr = ( context->user )
+                               ->GetAuthorization( WindowsGetStringRawBuffer( info.relyingParty, NULL ), &auth,
